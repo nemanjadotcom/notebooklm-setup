@@ -1,137 +1,161 @@
-# notebooklm-setup
+# NotebookLM + Claude Code Setup
 
-NotebookLM + Claude Code Setup Guide
-Clone any expert's knowledge into NotebookLM and query it through Claude Code — for free, using Google's compute instead of your Claude tokens.
+This guide shows how to connect NotebookLM with Claude Code using the `notebooklm-py` project.
 
-Prerequisites
-Python 3.9+
-Node.js 16+ (for Claude Code CLI)
-A NotebookLM account (free at https://notebooklm.google.com)
-A Claude Code account (https://claude.ai/code)
-Step 1: Set up notebooklm-py
-The notebooklm-py bridge automates interaction with NotebookLM via Playwright.
+---
 
+# Overview
 
-# Clone the repository
-git clone https://github.com/dgarage/notebooklm-py.git
-cd notebooklm-py
+This setup enables:
 
-# Install Python dependencies
-pip install -e .
+* NotebookLM access from Claude Code
+* automated research workflows
+* retrieval from NotebookLM notebooks
+* future automation pipelines
+* YouTube ingestion workflows
 
-# Install Playwright and Chromium (used by notebooklm-py)
+Repository used:
+
+* https://github.com/teng-lin/notebooklm-py
+
+---
+
+# Step 1 — Set Up `notebooklm-py`
+
+Give this prompt to Claude Code:
+
+```txt
+Hey I want to set up Notebook LM in Claude code.
+
+I will use this repo:
+https://github.com/teng-lin/notebooklm-py
+
+Go in and research it then set up the dependencies:
+- Python
+- Chromium
+- Playwright
+```
+
+Install dependencies:
+
+```bash
+# Basic installation
+pip install notebooklm-py
+
+# Install browser login support
+pip install "notebooklm-py[browser]"
+
+# Install Playwright browser
 playwright install chromium
-Verify the installation:
+```
 
+---
 
-python -c "import notebooklm_py; print(notebooklm_py.__version__)"
-Step 2: Authenticate with NotebookLM
-Log in to NotebookLM via the notebooklm-py CLI. This saves your session for automated queries.
+# Step 2 — Authenticate with NotebookLM
 
+First, log in to NotebookLM in your browser.
 
+Then run:
+
+```bash
 notebooklm login
-This opens your browser to NotebookLM's login page. Sign in with your Google account, then return to the terminal — the CLI captures your authenticated session.
+```
 
-Verify login:
+This should open a browser window for authentication.
 
+After successful login, you should see something like:
 
-notebooklm notebooks list
-You should see a list of your existing notebooks (or an empty list if you haven't created any yet).
+```txt
+Authentication saved to:
+/Users/USERNAME/.notebooklm/storage_state.json
+```
 
-Step 3: Create Notebooks and Query from Claude Code
-Create a notebook and populate it with your expert sources:
+---
 
-Option A: Via the NotebookLM Web UI (easiest)
-Go to https://notebooklm.google.com
-Click "New notebook"
-Add sources (YouTube videos, PDFs, markdown files, Google Drive docs, web articles)
-Give the notebook a memorable name (e.g., "Charles Floate SEO" or "$100M Offers")
-Wait for processing (typically 1–2 minutes)
-Option B: Via CLI (for batch creation)
+## If `notebooklm` Command Is Not Found
 
-notebooklm notebooks create --name "My Expert Notebook" \
-  --sources "https://youtu.be/..." "path/to/file.pdf"
-Query from Claude Code
-Once your notebook is created, use Claude Code to query it:
+Run:
 
+```bash
+source ~/.zshrc
+```
 
-from notebooklm_py import NotebookLM
+Then try again:
 
-# Initialize (uses your saved session from Step 2)
-nlm = NotebookLM()
+```bash
+notebooklm login
+```
 
-# Get your notebooks
-notebooks = nlm.notebooks()
-expert_nb = next(nb for nb in notebooks if "Charles Floate" in nb.name)
+---
 
-# Query the notebook
-response = nlm.query(expert_nb.notebook_id, 
-                     "What are the top 3 SEO strategies for 2026?")
-print(response.answer)
-Step 4: Parallel Queries with Claude Code Agents
-Query multiple expert notebooks simultaneously and synthesize results:
+# Step 3 — Install Skills
 
+Install the NotebookLM skill:
 
-from notebooklm_py import NotebookLM
-import concurrent.futures
+```bash
+npx skills add teng-lin/notebooklm-py
+```
 
-nlm = NotebookLM()
-notebooks = nlm.notebooks()
+---
 
-# Define your experts
-experts = {
-    "Charles Floate": next(nb for nb in notebooks if "Charles Floate" in nb.name),
-    "Brian Dean": next(nb for nb in notebooks if "Brian Dean" in nb.name),
-    "Matt Diggity": next(nb for nb in notebooks if "Matt Diggity" in nb.name),
-}
+# Step 4 — Automate YouTube Ingestion
 
-question = "What's the fastest way to get backlinks in 2026?"
+For YouTube scraping/downloading workflows:
 
-# Query all experts in parallel
-def query_expert(name, notebook):
-    return name, nlm.query(notebook.notebook_id, question).answer
+* https://github.com/yt-dlp/yt-dlp
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
-    results = list(executor.map(lambda item: query_expert(item[0], item[1]), 
-                                experts.items()))
+Potential use cases:
 
-# Synthesize answers
-for expert_name, answer in results:
-    print(f"\n{expert_name}:\n{answer}\n")
-Use this in Claude Code to generate articles, PDFs, or social posts from synthesized expert advice.
+* transcript extraction
+* video ingestion
+* automatic NotebookLM uploads
+* research pipelines
+* creator knowledge bases
 
-Optional: Automate YouTube Scraping
-To automatically create notebooks from YouTube playlists or channels:
+---
 
+# Suggested Future Workflow
 
-# Install yt-dlp for playlist extraction
-pip install yt-dlp
+```txt
+YouTube Video
+    ↓
+yt-dlp transcript extraction
+    ↓
+clean + structure transcript
+    ↓
+upload to NotebookLM
+    ↓
+query from Claude Code
+```
 
-# Extract video URLs from a playlist
-yt-dlp --flat-playlist -j "https://www.youtube.com/playlist?list=..." | \
-  jq -r '.url' > urls.txt
+---
 
-# Create a notebook with all videos
-notebooklm notebooks create --name "Playlist Notebook" \
-  --sources $(cat urls.txt | tr '\n' ' ')
-Or feed the URLs directly to Claude Code and batch-create notebooks.
+# Notes
 
-Saving Tokens
-NotebookLM runs on Google's infrastructure — you don't pay Claude tokens for RAG queries
-Perfect for sourcing long videos (4+ hours) that would exhaust Claude's context window
-Combine with Claude Code agents for synthesis and output generation
-Cache results in your Claude Code project to avoid re-querying the same expert
-Troubleshooting
-"Login failed" — Clear your browser cookies and try notebooklm login again.
+Recommended future setup:
 
-"Notebook not found" — Ensure the notebook name matches exactly. List available notebooks with notebooklm notebooks list.
+```txt
+/assets
+    /headshots
+    /logos
+    /transcripts
+    /notebooks
+```
 
-"Playwright timeout" — The Chromium session may have stalled. Reinstall with playwright install chromium.
+Useful for:
 
-Rate limits — NotebookLM allows ~10 queries per minute per notebook. Space parallel queries if hitting limits.
+* research systems
+* personal knowledge bases
+* agent memory systems
+* creator knowledge archives
+* AI-assisted analysis pipelines
 
-Links
-NotebookLM: https://notebooklm.google.com
-Claude Code: https://claude.ai/code
-notebooklm-py repo: https://github.com/dgarage/notebooklm-py
-yt-dlp: https://github.com/yt-dlp/yt-dlp
+---
+
+# References
+
+* notebooklm-py:
+  https://github.com/teng-lin/notebooklm-py
+
+* yt-dlp:
+  https://github.com/yt-dlp/yt-dlp
